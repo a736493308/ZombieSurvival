@@ -52,6 +52,44 @@ button {
 .combat-enemy-trait.armored { color: #83a8b8; }
 @media (max-width: 700px) { #action-receipt { top: 64px; min-width: 260px; padding: 8px 12px; } }
 
+/* ===== 剧情任务与幸存者 ===== */
+#story-tracker { margin-top: 7px; padding: 5px 8px; max-width: 230px; cursor: pointer; color: #c9b384; background: rgba(20,16,12,.72); border: 1px solid rgba(190,150,85,.28); border-radius: 4px; font-size: 12px; line-height: 1.45; }
+#story-tracker:hover { border-color: rgba(220,180,100,.7); color: #ead5a7; }
+.story-top-icon { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 29px; }
+#story-overlay { display: none; position: fixed; inset: 0; z-index: 180; background: rgba(0,0,0,.82); align-items: center; justify-content: center; padding: 18px; }
+#story-overlay.active { display: flex; }
+.story-panel { width: min(900px, 94vw); max-height: 88vh; overflow-y: auto; color: #c9c2b4; background: linear-gradient(145deg, rgba(32,29,24,.98), rgba(13,15,15,.98)); border: 1px solid rgba(190,150,85,.5); box-shadow: 0 20px 70px #000; padding: 22px; }
+.story-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(190,150,85,.25); padding-bottom: 12px; }
+.story-head h2 { margin: 0; color: #e1c58e; font-size: 26px; font-weight: 400; letter-spacing: 4px; }
+.story-close { color: #b9aa8d; background: none; border: 1px solid #665a45; padding: 5px 11px; cursor: pointer; }
+.story-section { margin-top: 18px; }
+.story-section h3 { color: #d0b079; font-size: 16px; margin: 0 0 9px; letter-spacing: 2px; }
+.story-objective { padding: 14px; background: rgba(160,120,60,.1); border-left: 3px solid #b68a4a; line-height: 1.7; }
+.story-objective b { color: #ecd4a2; font-size: 18px; font-weight: 500; }
+.story-world { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; color: #9fa9a5; font-size: 12px; }
+.story-world span { padding: 4px 8px; background: rgba(255,255,255,.04); border-radius: 3px; }
+.story-step { display: flex; gap: 10px; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.05); line-height: 1.5; }
+.story-step .mark { width: 22px; color: #777; }
+.story-step.done { color: #7f9b82; }
+.story-step.done .mark { color: #8db791; }
+.story-step.current { color: #e0c795; }
+.story-step.current .mark { color: #e0a654; }
+.story-step.locked { color: #5f605d; }
+.story-npcs { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 10px; }
+.story-npc { padding: 12px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08); }
+.story-npc.met { border-color: rgba(120,160,125,.35); }
+.story-npc b { color: #dfc692; }
+.story-npc p { margin: 6px 0; color: #999e98; font-size: 12px; line-height: 1.55; }
+.story-clue { padding: 9px 11px; margin-bottom: 7px; background: rgba(70,85,85,.12); border-left: 2px solid #668c88; line-height: 1.55; }
+.story-clue b { color: #a9c7bd; }
+.story-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.story-action-btn { padding: 9px 12px; color: #dcc89c; background: rgba(120,88,45,.25); border: 1px solid rgba(200,155,80,.45); cursor: pointer; text-align: left; line-height: 1.45; }
+.story-action-btn:hover:not(:disabled) { background: rgba(150,105,50,.4); border-color: #d3a55d; }
+.story-action-btn:disabled { opacity: .35; cursor: not-allowed; }
+.story-action-btn.danger { color: #d99a8d; border-color: rgba(180,85,65,.5); background: rgba(110,45,35,.2); }
+.story-empty { color: #6f716c; padding: 10px 0; }
+@media (max-width:700px) { .story-panel { padding: 15px; } .story-head h2 { font-size: 21px; } #story-tracker { max-width: 180px; font-size: 11px; } }
+
 /* ===== 标题画面 ===== */
 #title-screen {
   position: absolute; inset: 0;
@@ -60,10 +98,17 @@ button {
   align-items: center; justify-content: flex-end;
   padding-bottom: 22%;
   z-index: 100;
+  overflow: hidden;
+}
+#title-bg-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 0; opacity: 0.72;
+  pointer-events: none;
 }
 #title-screen::before {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.92) 100%);
+  z-index: 1; pointer-events: none;
 }
 #title-screen h1 {
   font-family: 'ZCOOL XiaoWei', 'Noto Sans SC', serif;
@@ -1711,6 +1756,9 @@ button {
   </div>
 
 <div id="title-screen">
+  <video id="title-bg-video" autoplay muted loop playsinline preload="auto" aria-hidden="true" onerror="this.style.display='none'">
+    <source src="assets/title_loop.mp4" type="video/mp4" onerror="document.getElementById('title-bg-video').style.display='none'">
+  </video>
   <h1>末日余生</h1>
   <div class="subtitle">LAST SURVIVORS</div>
   <button class="title-btn" onclick="startNewGame()">开始生存</button>
@@ -1775,6 +1823,10 @@ button {
   <!-- 右上角：时间与环境 -->
   <div id="hud-topright">
     <div class="top-right-icons" id="top-right-icons">
+      <div class="top-icon-btn" onclick="openStory()" title="主线任务、线索与幸存者">
+        <div class="story-top-icon">📖</div>
+        <span class="icon-label">剧情</span>
+      </div>
       <div class="top-icon-btn" onclick="openDiary()">
         <img src="assets/diary_icon.jpg" alt="日记">
         <span class="icon-label">日记</span>
@@ -1794,6 +1846,7 @@ button {
       <div class="time-phase" id="hud-phase">白天</div>
       <div class="weather" id="hud-weather">☀ 晴</div>
       <div class="ap-display" id="ap-info">行动点: 4/4</div>
+      <div id="story-tracker" onclick="openStory()">📖 查看当前剧情目标</div>
     </div>
     <button id="mute-btn" onclick="toggleMute()" title="音量: 30%">🔊</button>
     <button class="game-fullscreen-btn" onclick="toggleFullscreen()" title="全屏游戏">⛶</button>
@@ -1945,6 +1998,14 @@ button {
       <span class="diary-page-num" id="diary-page-num"></span>
       <button class="diary-nav-btn" id="diary-next" onclick="diaryPage(1)">下一页 ▶</button>
     </div>
+  </div>
+</div>
+
+<!-- 剧情任务、线索与幸存者 -->
+<div id="story-overlay">
+  <div class="story-panel">
+    <div class="story-head"><h2>生存线索</h2><button class="story-close" onclick="closeStory()">关闭 ✕</button></div>
+    <div id="story-content"></div>
   </div>
 </div>
 
@@ -2337,7 +2398,432 @@ const ENEMIES = {
   fast: { name: '狂奔丧尸', hp: 20, damage: 12, hitRate: 0.65, exp: 2, img: 'assets/zombie_fast.jpg' },
   brute: { name: '巨型丧尸', hp: 80, damage: 20, hitRate: 0.4, exp: 5, img: 'assets/zombie_brute.jpg' },
   armored: { name: '装甲丧尸', hp: 70, damage: 15, hitRate: 0.5, exp: 4, img: 'assets/zombie_armored.jpg', armor: 0.5, armorDesc: '穿着防暴装备，近战伤害减半' },
+  screamer: { name: '尖啸者', hp: 35, damage: 7, hitRate: 0.55, exp: 4, img: 'assets/zombie_fast.jpg' },
+  lurker: { name: '潜伏者', hp: 45, damage: 16, hitRate: 0.6, exp: 4, img: 'assets/zombie.jpg' },
+  boss: { name: '巡游者', hp: 160, damage: 24, hitRate: 0.55, exp: 12, img: 'assets/zombie_brute.jpg', armor: 0.25, armorDesc: '厚重的增生组织减免部分近战伤害' },
 };
+
+// ===================== 剧情任务、NPC与终局 =====================
+const STORY_STAGES = [
+  { title: '杂音中的坐标', objective: '彻底搜索便利店，寻找电台里提到的信号记录。' },
+  { title: '医院的求救声', objective: '彻底搜索医院，寻找求救信号的发出者。' },
+  { title: '有限的药品', objective: '在剧情面板中决定如何分配药品。这个选择会影响医生是否留下。' },
+  { title: '公寓里的维修工', objective: '彻底搜索公寓楼，寻找能修复设备的人。' },
+  { title: '警局最后值守记录', objective: '彻底搜索警察局，寻找撤离路线和值守日志。' },
+  { title: '救援广播的真相', objective: '彻底搜索研究所，核对军方广播与尸潮迁移记录。' },
+  { title: '为第三十天做准备', objective: '完成至少一种终局准备：救援信号、撤离车辆或社区储备。' },
+  { title: '尸潮将至', objective: '守住中期与最终尸潮。第27天后可在避难所主动开始最终防守。' },
+  { title: '第三十天的抉择', objective: '完成最终防守并活到第30天，然后根据准备情况选择结局。' },
+];
+const STORY_CLUE_DATA = {
+  convenience_store: { title: '被圈出的频率', text: '收银台背面写着一组电台频率和一句话：“军方播报没有识别码，别只相信声音。”' },
+  hospital: { title: '急诊求救记录', text: '急诊医生留下了连续的求救记录。最后一条不是求救，而是提醒后来者药品已经不够分配。' },
+  apartment: { title: '维修工的草图', text: '一张画满线路的草图证明：屋顶天线、车辆和雨水设备都可以被修复，但需要大量材料。' },
+  police_station: { title: '最后值守日志', text: '警局日志显示，所谓救援路线曾多次变更，警队真正的任务是引导幸存者避开巡游尸群。' },
+  research_lab: { title: '尸潮迁移报告', text: '研究记录表明广播会吸引尸群。第27天前后，一只被叫作“巡游者”的巨大个体会经过避难所附近。' },
+};
+const STORY_NPC_DATA = {
+  doctor: { name: '林医生', role: '急诊医生', location: 'hospital', support: '信任达到2且完成药品援助：每天与防守波次间恢复生命，并抑制感染。' },
+  worker: { name: '老周', role: '设备维修工', location: 'apartment', support: '协助修复工作间后，最终防守中的陷阱会使所有敌人生命降低20%。' },
+  officer: { name: '陈警官', role: '前巡警', location: 'police_station', support: '交付4发子弹完成射击校准后，你在防守战中的攻击额外造成4点伤害。' },
+};
+function createDefaultNarrative() {
+  return {
+    stage: 0, discoveries: {}, clues: [], flags: {}, noise: 0, threat: 0,
+    finalDefense: false, defense: null, ending: null,
+    npc: {
+      doctor: { met: false, trust: 0, status: 'unknown' },
+      worker: { met: false, trust: 0, status: 'unknown' },
+      officer: { met: false, trust: 0, status: 'unknown' },
+    },
+  };
+}
+function normalizeNarrative(data) {
+  const base = createDefaultNarrative();
+  if (!data || typeof data !== 'object') return base;
+  base.stage = Number.isFinite(data.stage) ? Math.max(0, Math.min(STORY_STAGES.length - 1, data.stage)) : 0;
+  base.discoveries = data.discoveries && typeof data.discoveries === 'object' ? data.discoveries : {};
+  base.clues = Array.isArray(data.clues) ? data.clues : [];
+  base.flags = data.flags && typeof data.flags === 'object' ? data.flags : {};
+  base.noise = Number.isFinite(data.noise) ? Math.max(0, data.noise) : 0;
+  base.threat = Number.isFinite(data.threat) ? Math.max(0, Math.min(100, data.threat)) : 0;
+  base.finalDefense = !!data.finalDefense;
+  base.defense = data.defense && data.defense.active ? null : data.defense;
+  base.ending = data.ending || null;
+  Object.keys(base.npc).forEach(id => {
+    const src = data.npc && data.npc[id] ? data.npc[id] : {};
+    base.npc[id] = { met: !!src.met, trust: Number.isFinite(src.trust) ? src.trust : 0, status: src.status || (src.met ? 'camp' : 'unknown') };
+  });
+  return base;
+}
+function narrative() {
+  if (!game.narrative) game.narrative = createDefaultNarrative();
+  return game.narrative;
+}
+function storyAddClue(id) {
+  const n = narrative();
+  if (n.clues.includes(id) || !STORY_CLUE_DATA[id]) return;
+  n.clues.push(id);
+  log('获得线索【' + STORY_CLUE_DATA[id].title + '】：' + STORY_CLUE_DATA[id].text, 'system');
+}
+function storyMeetNpc(id) {
+  const n = narrative(), npc = n.npc[id], data = STORY_NPC_DATA[id];
+  if (!npc || npc.met) return;
+  npc.met = true; npc.trust = 1; npc.status = 'camp';
+  log('你救出了' + data.name + '（' + data.role + '）。对方暂时加入避难所，信任+1。打开【剧情】可查看个人请求。', 'good');
+}
+function narrativeAdvanceStage(stage) {
+  const n = narrative();
+  if (stage <= n.stage) return;
+  n.stage = stage;
+  log('主线推进【' + STORY_STAGES[stage].title + '】：' + STORY_STAGES[stage].objective, 'day');
+}
+function narrativeCheckMainProgress() {
+  const n = narrative();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if (n.stage === 0 && n.discoveries.convenience_store) { narrativeAdvanceStage(1); changed = true; }
+    else if (n.stage === 1 && n.discoveries.hospital) { narrativeAdvanceStage(2); changed = true; }
+    else if (n.stage === 2 && n.flags.medicineChoice) { narrativeAdvanceStage(3); changed = true; }
+    else if (n.stage === 3 && n.discoveries.apartment) { narrativeAdvanceStage(4); changed = true; }
+    else if (n.stage === 4 && n.discoveries.police_station) { narrativeAdvanceStage(5); changed = true; }
+    else if (n.stage === 5 && n.discoveries.research_lab) { narrativeAdvanceStage(6); changed = true; }
+    else if (n.stage === 6 && (n.flags.signalPrepared || n.flags.vehiclePrepared || n.flags.communityPrepared)) { narrativeAdvanceStage(7); changed = true; }
+    else if (n.stage === 7 && n.finalDefense) { narrativeAdvanceStage(8); changed = true; }
+  }
+  renderStoryTracker();
+}
+function narrativeOnSearch(locId, mode) {
+  if (mode !== 'thorough' || !STORY_CLUE_DATA[locId]) return;
+  const n = narrative();
+  n.discoveries[locId] = true;
+  storyAddClue(locId);
+  if (locId === 'hospital') storyMeetNpc('doctor');
+  if (locId === 'apartment') storyMeetNpc('worker');
+  if (locId === 'police_station') storyMeetNpc('officer');
+  if (locId === 'research_lab') { game.knowHerdRoute = true; n.threat = Math.max(0, n.threat - 10); }
+  narrativeCheckMainProgress();
+}
+function narrativeMedicineChoice(share) {
+  const n = narrative();
+  if (n.stage !== 2 || n.flags.medicineChoice) return;
+  if (share) {
+    if (!hasItem('bandage', 2) || !hasItem('first_aid', 1)) { log('药品不足：需要绷带x2和急救包x1。', 'danger'); return; }
+    removeItem('bandage', 2); removeItem('first_aid', 1);
+    n.npc.doctor.trust += 2; n.flags.clinic = true; n.flags.medicineChoice = 'shared';
+    log('你把绷带和急救包交给林医生。她建立了简易诊疗点，信任+2。', 'good');
+  } else {
+    n.npc.doctor.trust = Math.max(0, n.npc.doctor.trust - 1); n.flags.medicineChoice = 'kept';
+    log('你保留了药品，只告诉林医生安全路线。她理解你的顾虑，但也开始为自己的去向做打算。', 'system');
+  }
+  narrativeCheckMainProgress(); renderStory(); renderAll(); saveGame();
+}
+function narrativeConsume(mats) {
+  if (!Object.entries(mats).every(([id, count]) => hasItem(id, count))) return false;
+  Object.entries(mats).forEach(([id, count]) => removeItem(id, count));
+  return true;
+}
+function narrativePrepare(route) {
+  const n = narrative();
+  if (n.stage < 6) { log('你还没有掌握足够线索，先推进主线。', 'danger'); return; }
+  if (route === 'signal' && !n.flags.signalPrepared) {
+    if (!hasItem('radio_antenna')) {
+      if (!narrativeConsume({ battery: 2, wire: 2, duct_tape: 1 })) { log('信号准备需要增强天线，或电池x2、铁丝x2、胶带x1。', 'danger'); return; }
+    }
+    n.flags.signalPrepared = true;
+    log('屋顶增强天线开始工作。你加入了识别码和避难所坐标，终于收到一段明确回应。', 'good');
+  }
+  if (route === 'vehicle' && !n.flags.vehiclePrepared) {
+    if (!narrativeConsume({ scrap_metal: 6, wire: 2, steel_plate: 1 })) { log('修车需要废金属x6、铁丝x2、钢材x1。', 'danger'); return; }
+    n.flags.vehiclePrepared = true;
+    log('老周帮助你修好了撤离车辆。油箱里的燃料不多，但足够带几个人离开城区。', 'good');
+  }
+  if (route === 'community' && !n.flags.communityPrepared) {
+    const allies = ['doctor','worker'].filter(id => n.npc[id].met && n.npc[id].status === 'camp');
+    const trust = allies.reduce((sum, id) => sum + n.npc[id].trust, 0);
+    if (allies.length < 2 || trust < 4) { log('建立社区需要林医生和老周都留在营地，且两人信任合计至少4。', 'danger'); return; }
+    if (!narrativeConsume({ canned_food: 4, water_bottle: 4 })) { log('社区储备需要罐头x4、瓶装水x4。', 'danger'); return; }
+    n.flags.communityPrepared = true;
+    log('你们不再只为等待救援而活。药品、雨水和食物被统一登记，避难所开始像一个新的家。', 'good');
+  }
+  narrativeCheckMainProgress(); renderStory(); renderAll(); saveGame();
+}
+function narrativeSideQuest(id) {
+  const n = narrative(), npc = n.npc[id];
+  if (!npc || !npc.met || npc.status !== 'camp') return;
+  if (id === 'worker' && !n.flags.workerRepair) {
+    if (!narrativeConsume({ scrap_metal: 3, wire: 2 })) { log('维修工作间需要废金属x3、铁丝x2。', 'danger'); return; }
+    n.flags.workerRepair = true; npc.trust += 2;
+    log('老周修好了工作间和门窗触发器。防守陷阱已可用，信任+2。', 'good');
+  }
+  if (id === 'officer' && !n.flags.officerAmmo) {
+    if (!narrativeConsume({ ammo: 4 })) { log('陈警官需要4发子弹校准武器和检查射界。', 'danger'); return; }
+    n.flags.officerAmmo = true; npc.trust += 2;
+    log('陈警官完成射击校准并重新规划了防守射界。防守战伤害提升，信任+2。', 'good');
+  }
+  renderStory(); renderAll(); saveGame();
+}
+function narrativeAddNoise(amount) {
+  const n = narrative();
+  n.noise = Math.max(0, Math.min(100, n.noise + amount));
+  if (amount >= 2) log('枪声在街区回荡：噪音+' + amount + '。高噪音会在跨天时转化为区域威胁。', 'system');
+}
+function narrativeCombatBonus() {
+  const n = narrative();
+  return n.defense && n.defense.active && n.flags.officerAmmo ? 4 : 0;
+}
+function narrativeOnCombatStart(enemyType) {
+  const n = narrative();
+  if (enemyType === 'screamer') { narrativeAddNoise(4); n.threat = Math.min(100, n.threat + 4); log('尖啸者正在呼唤附近的尸群：区域威胁+4！', 'danger'); }
+  if (enemyType === 'boss') log('巡游者踏着废弃车辆走来。它的路线正是研究记录中标记的尸潮方向。', 'danger');
+}
+function narrativeDefenseWaves(kind) {
+  return kind === 'mid' ? ['fast', 'brute'] : ['screamer', 'armored', 'boss'];
+}
+function narrativeStartDefense(kind) {
+  const n = narrative();
+  if (game.location !== 'safehouse' || game.inCombat) { log('只有回到避难所且未处于战斗中时才能组织防守。', 'danger'); return; }
+  if (kind === 'final' && n.finalDefense) { log('最终尸潮已经被击退。', 'good'); return; }
+  closeStory();
+  n.defense = { kind, wave: 0, active: true };
+  if (kind === 'final') n.flags.finalAttempted = true;
+  log(kind === 'mid' ? '中期尸潮抵达避难所！共有2波敌人。' : '最终尸潮抵达避难所！共有3波敌人，最后是巡游者。', 'danger');
+  narrativeStartDefenseWave();
+}
+function narrativeStartDefenseWave() {
+  const n = narrative(), d = n.defense;
+  if (!d || !d.active) return;
+  const waves = narrativeDefenseWaves(d.kind);
+  if (d.wave >= waves.length) return;
+  const type = waves[d.wave]; d.wave++;
+  log('第' + d.wave + '/' + waves.length + '波：' + ENEMIES[type].name + '突破外围！', 'danger');
+  startCombat(type);
+  if (n.flags.workerRepair && game.combatEnemy) {
+    game.combatEnemy.hp = Math.max(1, Math.round(game.combatEnemy.hp * 0.8));
+    game.combatEnemy.maxHp = game.combatEnemy.hp;
+    updateEnemyHp();
+    log('老周布置的陷阱先行削弱了敌人：当前生命降低20%。', 'good');
+  }
+  if (n.flags.officerAmmo) log('陈警官在侧翼引导你的射界：本次防守攻击伤害+4。', 'good');
+}
+function narrativeOnCombatEnd(won, enemyType) {
+  const n = narrative(), d = n.defense;
+  if (!d || !d.active) return;
+  if (!won) {
+    d.active = false;
+    game.barricadeLevel = Math.max(0, game.barricadeLevel - 1);
+    n.threat = Math.min(100, n.threat + 10);
+    if (d.kind === 'mid') n.flags.midDefenseDone = true;
+    log('你被迫脱离防守战，外围设施受损，加固等级-1。补充物资后可从剧情面板重新组织最终防守。', 'danger');
+    n.defense = null; renderStoryTracker(); return;
+  }
+  if (n.flags.clinic && n.npc.doctor.status === 'camp') {
+    game.hp = Math.min(game.maxHp, game.hp + 12);
+    game.infection = Math.max(0, game.infection - 3);
+    log('林医生利用波次间隙处理伤口：生命+12，感染-3。', 'good');
+  }
+  const waves = narrativeDefenseWaves(d.kind);
+  if (d.wave < waves.length) {
+    log('这一波暂时结束，下一波正在接近。', 'system');
+    setTimeout(() => { if (!game._dead) narrativeStartDefenseWave(); }, 500);
+    return;
+  }
+  const kind = d.kind;
+  d.active = false; n.defense = null;
+  if (kind === 'mid') {
+    n.flags.midDefenseDone = true; n.threat = Math.max(0, n.threat - 20);
+    log('中期尸潮被击退。你们缴获了短暂的安全时间，区域威胁-20。', 'good');
+  } else {
+    n.finalDefense = true; n.flags.finalDefenseDone = true; n.threat = 0;
+    log('巡游者倒下了，剩余尸群失去方向。最终防守完成！第30天将开放结局抉择。', 'day');
+    narrativeCheckMainProgress();
+  }
+  renderAll(); saveGame();
+}
+const STORY_DAILY_EVENTS = [
+  { id: 'radio_voice', cond: () => game.day >= 3 && narrative().stage >= 1, title: '重复的女声', desc: '收音机里出现一个反复请求物资的女声。她说自己就在附近，但每一次重复的背景噪音都完全相同，更像是一段故意播放的录音。', choices: [
+    { text: '按照频率回应', hint: '获得电池x1，但噪音与威胁上升', fn: () => { addItem('battery',1); narrativeAddNoise(3); narrative().threat = Math.min(100,narrative().threat+4); log('你回应后得到了一处物资坐标，也意识到自己可能向陌生人暴露了位置。','system'); } },
+    { text: '记录特征并保持静默', hint: '威胁-3，精神+3', fn: () => { narrative().threat=Math.max(0,narrative().threat-3); game.mood=Math.min(100,game.mood+3); log('你没有回应。识别陷阱让你对自己的判断多了一点信心。','good'); } },
+  ]},
+  { id: 'doctor_fever', cond: () => game.day >= 6 && narrative().npc.doctor.status === 'camp' && narrative().flags.clinic, title: '医生的低烧', desc: '林医生连续几天处理伤者后开始低烧。她坚持说只是疲劳，但你注意到她在偷偷记录自己的感染值。', choices: [
+    { text: '拿出抗生素', hint: '消耗抗生素x1，医生信任+1', fn: () => { if(hasItem('antibiotics')){removeItem('antibiotics',1);narrative().npc.doctor.trust++;log('林医生服药后接受了一夜休息。她第一次主动把诊疗记录交给你保管。','good');}else{narrative().npc.doctor.trust=Math.max(0,narrative().npc.doctor.trust-1);log('你没有抗生素，只能让她继续休息。信任-1。','system');} } },
+    { text: '让她暂停诊疗', hint: '生命+5，今日诊疗支援不变', fn: () => { game.hp=Math.min(game.maxHp,game.hp+5);game.mood=Math.min(100,game.mood+4);log('你接替她处理了最基础的包扎，两人都获得了片刻休息。','good'); } },
+  ]},
+  { id: 'worker_door', cond: () => game.day >= 7 && narrative().npc.worker.status === 'camp', title: '变形的门框', desc: '老周发现避难所门框已经变形。他认为现在不修，下一次尸潮时它一定撑不住。', choices: [
+    { text: '提供木板让他修门', hint: '木板x2，信任+1，威胁-5', fn: () => { if(hasItem('wood_plank',2)){removeItem('wood_plank',2);narrative().npc.worker.trust++;narrative().threat=Math.max(0,narrative().threat-5);log('老周重新固定了门框，并把最容易发出声响的合页拆了下来。','good');}else{log('你没有足够木板，老周只能暂时用家具顶住门口。','system');} } },
+    { text: '拆下另一扇门取材料', hint: '获得废金属x2，但噪音+2、信任-1', fn: () => { addItem('scrap_metal',2);narrativeAddNoise(2);narrative().npc.worker.trust=Math.max(0,narrative().npc.worker.trust-1);log('你解决了材料问题，却让整层楼都听见了拆门声。','system'); } },
+  ]},
+  { id: 'officer_map', cond: () => game.day >= 8 && narrative().npc.officer.status === 'camp' && narrative().stage >= 4, title: '地图上的红叉', desc: '陈警官认出地图上的红叉不是封锁点，而是警队曾经尝试引开尸群的位置。他愿意重新标出一条相对安全的路线。', choices: [
+    { text: '把地图交给他整理', hint: '信任+1，威胁-5，获得尸潮情报', fn: () => { narrative().npc.officer.trust++;narrative().threat=Math.max(0,narrative().threat-5);game.knowHerdRoute=true;log('新的路线图避开了几个最危险的街区，研究所方向的遭遇率下降。','good'); } },
+    { text: '请他先帮你检查弹药', hint: '获得子弹x3，信任-1', fn: () => { addItem('ammo',3);narrative().npc.officer.trust=Math.max(0,narrative().npc.officer.trust-1);log('陈警官把压在旧弹匣底部的子弹交给你，但没有继续谈地图。','system'); } },
+  ]},
+  { id: 'child_drawing', cond: () => game.day >= 9 && Object.values(narrative().npc).some(p => p.status === 'camp'), title: '门缝里的画', desc: '有人在门缝下塞进一张儿童画：几个人站在屋顶上，远处是一架没有冒烟的直升机。没有人知道这栋楼里是否还有孩子。', choices: [
+    { text: '把画贴在物资登记表旁', hint: '精神+8，营地NPC信任+1', fn: () => { game.mood=Math.min(100,game.mood+8);Object.values(narrative().npc).forEach(p=>{if(p.status==='camp')p.trust++;});log('这幅画没有提供任何线索，却让营地里的人第一次谈起了救援之后想做什么。','good'); } },
+    { text: '收进抽屉，避免触景生情', hint: '体力+8', fn: () => { game.energy=Math.min(100,game.energy+8);log('你把画收好，强迫自己专注于眼前的工作。','system'); } },
+  ]},
+  { id: 'stranger_truth', cond: () => game.day >= 12 && narrative().stage >= 4, title: '陌生人的半句话', desc: '一名陌生人敲了三次门。他没有求收留，只说：“警局里的人不是都死了，有人带走了真正的救援名单。”随后便准备离开。', choices: [
+    { text: '用两份食物换他说完', hint: '消耗食物，获得铁丝x2与线索', fn: () => { if(hasItem('canned_food',2)){removeItem('canned_food',2);addItem('wire',2);narrative().flags.rescueList=true;log('陌生人留下一个研究人员的名字和一卷铁丝。名单可能被带往研究所。','good');}else{log('你拿不出两份罐头，他没有再停留。','system');} } },
+    { text: '不开门，只记住他的方向', hint: '威胁-2，精神-3', fn: () => { narrative().threat=Math.max(0,narrative().threat-2);game.mood=Math.max(0,game.mood-3);log('你没有冒险，也无法忘掉那半句话。','system'); } },
+  ]},
+  { id: 'roof_light', cond: () => game.day >= 15 && narrative().stage >= 5, title: '屋顶的规律闪光', desc: '对面楼顶每隔二十秒闪一次光，像手电，也像某种诱饵。闪光附近有一只能反光的电池。', choices: [
+    { text: '上楼调查', hint: '获得电池x2，但遭遇潜伏者', fn: () => { addItem('battery',2);log('你刚捡起电池，藏在通风管后的黑影便扑了过来！','danger');startCombat('lurker'); } },
+    { text: '遮住窗户，保持静默', hint: '威胁-4，精神-2', fn: () => { narrative().threat=Math.max(0,narrative().threat-4);game.mood=Math.max(0,game.mood-2);log('闪光在午夜前停止了。你不知道对面的人是否还活着。','system'); } },
+  ]},
+  { id: 'last_train', cond: () => game.day >= 20 && narrative().stage >= 6, title: '隧道里的撞击声', desc: '老周从广播里听到地铁隧道方向传来金属撞击。那里可能有一辆还能移动的维修车，也可能是尸群正在推倒护栏。', choices: [
+    { text: '按维修频率发送询问', hint: '获得废金属x3，噪音+6、威胁+5', fn: () => { addItem('scrap_metal',3);narrativeAddNoise(6);narrative().threat=Math.min(100,narrative().threat+5);log('回应你的是一串坐标。你在约定地点找到了零件，却也看见远处聚集了新的黑影。','system'); } },
+    { text: '放弃隧道，加固现有路线', hint: '威胁-3', fn: () => { narrative().threat=Math.max(0,narrative().threat-3);log('你把时间花在熟悉的路线上。放弃机会同样是一种选择。','good'); } },
+  ]},
+];
+function triggerNarrativeDailyEvent() {
+  const n = narrative();
+  const pool = STORY_DAILY_EVENTS.filter(ev => !n.flags['event_' + ev.id] && ev.cond());
+  if (!pool.length) return false;
+  const ev = pool[rand(0, pool.length - 1)];
+  n.flags['event_' + ev.id] = true;
+  document.getElementById('se-portrait').classList.remove('show');
+  document.getElementById('se-who').classList.remove('show');
+  document.getElementById('se-title').textContent = '剧情事件 · ' + ev.title;
+  document.getElementById('se-desc').textContent = ev.desc;
+  const box = document.getElementById('se-choices'); box.innerHTML = '';
+  ev.choices.forEach(choice => {
+    const btn = document.createElement('button'); btn.className = 'se-choice-btn';
+    btn.innerHTML = choice.text + '<div class="se-choice-hint">' + choice.hint + '</div>';
+    btn.onclick = () => { document.getElementById('shelter-event-overlay').classList.remove('active'); choice.fn(); renderAll(); saveGame(); };
+    box.appendChild(btn);
+  });
+  document.getElementById('shelter-event-overlay').classList.add('active');
+  return true;
+}
+function narrativeOnNewDay(sleptOutside) {
+  const n = narrative();
+  n.threat = Math.max(0, Math.min(100, n.threat + 3 + Math.floor(n.noise / 4)));
+  n.noise = Math.floor(n.noise / 2);
+  if (n.flags.workerRepair) n.threat = Math.max(0, n.threat - 2);
+  if (n.flags.clinic && n.npc.doctor.status === 'camp') {
+    game.hp = Math.min(game.maxHp, game.hp + 8);
+    game.infection = Math.max(0, game.infection - 3);
+    log('林医生的诊疗点发挥了作用：生命+8，感染-3。', 'good');
+  }
+  if (game.day >= 16 && n.npc.doctor.met && n.npc.doctor.status === 'camp' && n.npc.doctor.trust < 1) {
+    n.npc.doctor.status = 'left';
+    log('林医生离开了避难所。她不愿继续留在无法共享药品的营地。', 'danger');
+  }
+  if (game.day >= 20 && n.npc.officer.met && n.npc.officer.status === 'camp' && n.npc.officer.trust < 1) {
+    n.npc.officer.status = 'left';
+    log('陈警官决定独自寻找旧队友，离开了避难所。', 'danger');
+  }
+  if (!sleptOutside && game.day === 10 && !n.flags.midDefenseDone && game.location === 'safehouse') {
+    narrativeStartDefense('mid'); return true;
+  }
+  if (game.day === 27 && !n.finalDefense && !n.flags.finalAttempted) {
+    if (!sleptOutside && game.location === 'safehouse' && n.stage >= 6) { narrativeStartDefense('final'); return true; }
+    n.flags.finalAttempted = true; n.threat = Math.min(100, n.threat + 15);
+    log(n.stage >= 6 ? '你在外地错过了组织防守的最佳时机。返回避难所后仍可从剧情面板迎击巡游者。' : '尸潮正在逼近，但你尚未掌握足够情报。完成研究所主线后，可从剧情面板主动组织最终防守。', 'danger');
+  }
+  if (game.day === 30 && n.finalDefense) setTimeout(() => openStory(), 300);
+  if (!sleptOutside && game.day >= 3 && game.day < 30 && chance(0.45) && triggerNarrativeDailyEvent()) return true;
+  return false;
+}
+function narrativeCanEnding(route) {
+  const n = narrative();
+  if (game.day < 30) return false;
+  if (route === 'lonely') return true;
+  if (!n.finalDefense) return false;
+  if (route === 'wait') return !!n.flags.signalPrepared;
+  if (route === 'vehicle') return !!n.flags.vehiclePrepared;
+  if (route === 'community') return !!n.flags.communityPrepared;
+  return false;
+}
+function narrativeShowEnding(route) {
+  const n = narrative();
+  if (!narrativeCanEnding(route)) { log('该结局尚未满足条件。', 'danger'); return; }
+  const allies = Object.keys(n.npc).filter(id => n.npc[id].met && n.npc[id].status === 'camp');
+  const endings = {
+    wait: { title: '识别码之后', text: '第三十天清晨，收音机先传来识别码，随后才是人的声音。你没有立刻打开房门，而是核对坐标、频道和约定信号。远处出现的不是盘旋坠落的直升机，而是一辆缓慢驶来的装甲车。救援并不宏大，却真实地停在了楼下。' },
+    vehicle: { title: '驶出死城', text: '引擎在清晨第三次点火时终于稳定下来。你没有带走所有物资，只带上药品、水和愿意同行的人。车辆穿过研究记录里标记的安全通道，身后的广播仍在重复，但方向盘第一次握在自己手里。' },
+    community: { title: '新的家园', text: '第三十天没有奇迹般的轰鸣。林医生给伤者换药，老周检查雨水设备，你把新的名字写进物资登记表。你们仍在末日里，但已经不再只是等待别人来决定明天。避难所成为营地，营地开始成为家。' },
+    lonely: { title: '孤独生还', text: '你活到了第三十天。城里没有再传来可靠的回应，房门外也没有熟悉的脚步声。你收好线索和剩下的物资，独自走向下一条街。你活下来了，只是那些本可以被拯救的人，没能与你一起走到这里。' },
+  };
+  n.ending = route; game._dead = true;
+  checkAchievements(); stopSafehouseBGM(); closeStory();
+  const ending = endings[route];
+  document.getElementById('end-screen').classList.add('active');
+  document.getElementById('end-title').textContent = ending.title;
+  document.getElementById('end-title').className = 'end-cliffhanger';
+  document.getElementById('end-stats').innerHTML = ending.text + '<br><br>同行幸存者：' + (allies.length ? allies.map(id => STORY_NPC_DATA[id].name).join('、') : '无') + '<br>收集主线线索：' + n.clues.length + ' / 5<br>存活天数：' + game.day + ' 天<br>击杀丧尸：' + game.kills + ' 只<br>剩余生命：' + Math.round(game.hp) + '<br><br><span style="color:#c8a060;letter-spacing:3px;">你的选择已经成为这个故事的一部分。</span>';
+  document.getElementById('end-restart-btn').textContent = '返回主界面';
+  document.getElementById('end-restart-btn').onclick = backToTitleFromEnd;
+  localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BACKUP_KEY); refreshLoadButton();
+}
+function narrativeAutoEnding() {
+  const n = narrative();
+  if (!n.finalDefense) { game.day = Math.max(30, game.day); narrativeShowEnding('lonely'); return; }
+  if (n.flags.vehiclePrepared) narrativeShowEnding('vehicle');
+  else if (n.flags.signalPrepared) narrativeShowEnding('wait');
+  else if (n.flags.communityPrepared) narrativeShowEnding('community');
+  else narrativeShowEnding('lonely');
+}
+function narrativeObjective() {
+  const n = narrative();
+  if (n.stage === 7 && n.finalDefense) return STORY_STAGES[8].objective;
+  if (n.stage === 7 && game.day >= 27 && !n.finalDefense) return '在避难所打开剧情面板，开始最终防守；也可继续准备武器和物资。';
+  if (n.stage === 8 && game.day < 30) return '最终防守已经完成。继续生存到第30天，再决定所有人去向。';
+  return STORY_STAGES[n.stage].objective;
+}
+function renderStoryTracker() {
+  const el = document.getElementById('story-tracker');
+  if (!el || !game || !game.narrative) return;
+  const n = narrative();
+  el.textContent = '📖 ' + STORY_STAGES[n.stage].title + ' · 威胁' + Math.round(n.threat);
+  el.title = narrativeObjective();
+}
+function openStory() {
+  if (game.inCombat) { log('战斗中无法查看剧情面板。', 'danger'); return; }
+  renderStory();
+  document.getElementById('story-overlay').classList.add('active');
+}
+function closeStory() { document.getElementById('story-overlay').classList.remove('active'); }
+function narrativeMatsText(mats) {
+  return Object.entries(mats).map(([id, count]) => (ITEMS[id] ? ITEMS[id].name : id) + 'x' + count).join('、');
+}
+function storyActionButton(label, fn, enabled, danger) {
+  return '<button class="story-action-btn' + (danger ? ' danger' : '') + '" ' + (enabled ? '' : 'disabled') + ' onclick="' + fn + '">' + label + '</button>';
+}
+function renderStory() {
+  const n = narrative();
+  let html = '<div class="story-section"><h3>当前目标</h3><div class="story-objective"><b>' + STORY_STAGES[n.stage].title + '</b><br>' + narrativeObjective() + '</div><div class="story-world"><span>区域威胁 ' + Math.round(n.threat) + '/100</span><span>噪音 ' + Math.round(n.noise) + '/100</span><span>主线线索 ' + n.clues.length + '/5</span><span>最终防守 ' + (n.finalDefense ? '已完成' : '未完成') + '</span></div></div>';
+  html += '<div class="story-section"><h3>主线进程</h3>' + STORY_STAGES.map((s, i) => '<div class="story-step ' + (i < n.stage ? 'done' : (i === n.stage ? 'current' : 'locked')) + '"><span class="mark">' + (i < n.stage ? '✓' : (i === n.stage ? '▶' : '○')) + '</span><span>' + (i <= n.stage ? s.title : '尚未揭开的剧情') + '</span></div>').join('') + '</div>';
+  html += '<div class="story-section"><h3>可执行行动</h3><div class="story-actions">';
+  if (n.stage === 2 && !n.flags.medicineChoice) {
+    html += storyActionButton('援助药品：绷带x2＋急救包x1<br>医生信任+2，解锁诊疗点', 'narrativeMedicineChoice(true)', hasItem('bandage', 2) && hasItem('first_aid', 1));
+    html += storyActionButton('保留药品，只提供安全路线<br>医生之后可能离开', 'narrativeMedicineChoice(false)', true, true);
+  }
+  if (n.stage >= 6) {
+    if (!n.flags.signalPrepared) html += storyActionButton('修复救援信号<br>' + (hasItem('radio_antenna') ? '使用增强天线' : narrativeMatsText({battery:2,wire:2,duct_tape:1})), 'narrativePrepare("signal")', hasItem('radio_antenna') || (hasItem('battery',2) && hasItem('wire',2) && hasItem('duct_tape',1)));
+    if (!n.flags.vehiclePrepared) html += storyActionButton('维修撤离车辆<br>' + narrativeMatsText({scrap_metal:6,wire:2,steel_plate:1}), 'narrativePrepare("vehicle")', hasItem('scrap_metal',6) && hasItem('wire',2) && hasItem('steel_plate',1));
+    if (!n.flags.communityPrepared) html += storyActionButton('建立社区储备<br>罐头x4、水x4；医生与工人留营且信任合计≥4', 'narrativePrepare("community")', n.npc.doctor.status === 'camp' && n.npc.worker.status === 'camp' && n.npc.doctor.trust + n.npc.worker.trust >= 4 && hasItem('canned_food',4) && hasItem('water_bottle',4));
+  }
+  if (game.day >= 27 && !n.finalDefense) html += storyActionButton('开始最终防守（3波）<br>必须在避难所，工人与警察支援会生效', 'narrativeStartDefense("final")', game.location === 'safehouse' && !game.inCombat, true);
+  if (n.finalDefense && game.day >= 30) {
+    if (n.flags.signalPrepared) html += storyActionButton('结局：等待可信救援', 'narrativeShowEnding("wait")', true);
+    if (n.flags.vehiclePrepared) html += storyActionButton('结局：驾驶车辆撤离', 'narrativeShowEnding("vehicle")', true);
+    if (n.flags.communityPrepared) html += storyActionButton('结局：留下建立新家园', 'narrativeShowEnding("community")', true);
+    html += storyActionButton('结局：独自离开', 'narrativeShowEnding("lonely")', true, true);
+  }
+  html += '</div></div>';
+  html += '<div class="story-section"><h3>重要幸存者</h3><div class="story-npcs">' + Object.keys(STORY_NPC_DATA).map(id => {
+    const d = STORY_NPC_DATA[id], p = n.npc[id];
+    let card = '<div class="story-npc ' + (p.met ? 'met' : '') + '"><b>' + (p.met ? d.name : '尚未相遇的' + d.role) + '</b><p>' + (p.met ? '状态：' + (p.status === 'camp' ? '留在营地' : '已离开') + '　信任：' + p.trust + '<br>' : '彻底搜索' + LOCATIONS[d.location].name + '可能发现相关线索。<br>') + d.support + '</p>';
+    if (p.met && p.status === 'camp' && id === 'worker' && !n.flags.workerRepair) card += storyActionButton('协助维修：废金属x3、铁丝x2', 'narrativeSideQuest("worker")', hasItem('scrap_metal',3) && hasItem('wire',2));
+    if (p.met && p.status === 'camp' && id === 'officer' && !n.flags.officerAmmo) card += storyActionButton('交付子弹x4，完成防守校准', 'narrativeSideQuest("officer")', hasItem('ammo',4));
+    if (p.met && ((id === 'worker' && n.flags.workerRepair) || (id === 'officer' && n.flags.officerAmmo) || (id === 'doctor' && n.flags.clinic))) card += '<p style="color:#8db791">✓ 个人请求已完成，支援效果生效中。</p>';
+    return card + '</div>';
+  }).join('') + '</div></div>';
+  html += '<div class="story-section"><h3>已收集线索</h3>' + (n.clues.length ? n.clues.map(id => '<div class="story-clue"><b>' + STORY_CLUE_DATA[id].title + '</b><br>' + STORY_CLUE_DATA[id].text + '</div>').join('') : '<div class="story-empty">彻底探索地点可以发现主线线索。</div>') + '</div>';
+  document.getElementById('story-content').innerHTML = html;
+  renderStoryTracker();
+}
 
 const RANDOM_EVENTS = [
   { text: '你在角落里发现了一个未开封的罐头！', type: 'good', effect: { item: 'canned_food' } },
@@ -2398,6 +2884,7 @@ let game = {
   barricadeLevel: 0,
   inCombat: false,
   combatEnemy: null,
+  narrative: createDefaultNarrative(),
   diary: [],
   radioFound: [0,1,2,3], // 已发现的频道索引
   dayEvents: [], // 当天发生的事件摘要
@@ -3937,6 +4424,7 @@ function startNewGame() {
     weather: 'clear', diary: [], radioFound: [0,1,2,3], dayEvents: [], dayKills: 0, skillPoints: 0, skills: {}, travelWeapons: [],
     achievements: [], dogCompanion: false, killedBrute: false, killedArmored: false, knowHerdRoute: false, combatStunned: 0,
     saveVersion: SAVE_VERSION, recentRandomEvents: [], combatStats: null,
+    narrative: createDefaultNarrative(),
   };
   addItem('canned_food', 1);
   addItem('water_bottle', 1);
@@ -3960,6 +4448,7 @@ function actuallyStartGame() {
   log(char.intro, 'day');
   log('你在公寓里翻出一台旧收音机，拧到一个没有杂音的隐藏频率。一个断断续续的军用电台反复播报着同一条消息："……所有幸存人员……军方将于三十天后……在城区展开全面救援……坚守待援……"', 'system');
   log('三十天。你不知道救援会不会来，但这是你唯一的希望。你决定守住这间公寓，活到那一天。', 'system');
+  log('当前主线【' + STORY_STAGES[0].title + '】：' + STORY_STAGES[0].objective + ' 点击右上角【剧情】可查看任务、线索与幸存者。', 'good');
   rollWeather();
   renderAll();
   saveGame();
@@ -3969,7 +4458,7 @@ function actuallyStartGame() {
 
 const SAVE_KEY = 'zombie_save';
 const SAVE_BACKUP_KEY = 'zombie_save_backup';
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 function parseSaveData(raw) {
   try {
     const data = JSON.parse(raw);
@@ -3978,6 +4467,7 @@ function parseSaveData(raw) {
     if (!data.location || !LOCATIONS[data.location]) data.location = 'safehouse';
     if (!Array.isArray(data.recentRandomEvents)) data.recentRandomEvents = [];
     if (!Array.isArray(data.travelWeapons)) data.travelWeapons = [];
+    data.narrative = normalizeNarrative(data.narrative);
     data.saveVersion = SAVE_VERSION;
     return data;
   } catch (e) { return null; }
@@ -4096,6 +4586,7 @@ function renderAll() {
   renderLocation();
   renderInventory();
   renderActions();
+  renderStoryTracker();
   checkLowStatus();
 }
 
@@ -4790,6 +5281,7 @@ function doSearch(mode) {
     log(firstExplore ? '这次没有发现物资。首次彻底探索新地点时，至少会发现一件特色物资。' : '你翻找了半天，什么也没找到。', 'system');
   }
 
+  narrativeOnSearch(game.location, mode);
     checkAchievements(); // 搜索后检测探索类成就
 // 随机事件
   if (chance(mode === 'thorough' ? 0.45 : 0.3)) {
@@ -4807,13 +5299,16 @@ function doSearch(mode) {
   // 尸潮情报：了解研究所方向尸潮动向，该区域遭遇率降低
   const herdIntelMod = (game.knowHerdRoute && game.location === 'research_lab') ? 0.75 : 1.0;
   const baseCombat = mode === 'thorough' ? 0.2 : 0.1;
-  const combatChance = (baseCombat + loc.danger * 0.06 + Math.min(0.08, searched * 0.015)) * dangerMult * (1 - getSkillBonus().encounterReduction) * weatherFx.encounterMult * nightFlashlightMod * herdIntelMod;
+  const threatMod = 1 + narrative().threat / 200;
+  const combatChance = (baseCombat + loc.danger * 0.06 + Math.min(0.08, searched * 0.015)) * dangerMult * threatMod * (1 - getSkillBonus().encounterReduction) * weatherFx.encounterMult * nightFlashlightMod * herdIntelMod;
   if (chance(combatChance)) {
     const enemyTypes = ['normal', 'normal', 'fast'];
     if (loc.danger >= 3 || night) enemyTypes.push('brute');
     if (night) enemyTypes.push('fast');
     if (game.location === 'police_station') enemyTypes.push('armored');
     if (game.location === 'research_lab' && chance(0.3)) enemyTypes.push('armored');
+    if (narrative().threat >= 35 && mode === 'thorough') enemyTypes.push('lurker');
+    if (game.day >= 8 && narrative().threat >= 20) enemyTypes.push('screamer');
     // 狗同伴预警：15%概率避免遭遇
     if (game.dogCompanion && chance(0.15)) {
       log('你的狗突然竖起耳朵低吼，你及时躲了起来，避开了一只丧尸！', 'good');
@@ -5069,10 +5564,14 @@ const ENEMY_TRAITS = {
   fast: '移动迅速，逃跑成功率降低12%；生命较低，适合快速击杀。',
   brute: '动作沉重但伤害极高；逃跑成功率提高5%，不要与其长期消耗。',
   armored: '防暴装备减免近战伤害；枪械和燃烧瓶可以无视护甲。',
+  screamer: '尖啸会制造额外噪音并提高区域威胁，应当优先击杀。',
+  lurker: '善于伏击，逃跑成功率降低8%；彻底搜索和高威胁区域更容易遭遇。',
+  boss: '最终尸潮核心，近战减伤25%，逃跑成功率降低15%；建议保留弹药与投掷物。',
 };
 function getFleeChance() {
   if (!game.combatEnemy) return 0;
-  const typeMod = game.combatEnemy.type === 'fast' ? -0.12 : (game.combatEnemy.type === 'brute' ? 0.05 : 0);
+  const type = game.combatEnemy.type;
+  const typeMod = type === 'fast' ? -0.12 : (type === 'brute' ? 0.05 : (type === 'lurker' ? -0.08 : (type === 'boss' ? -0.15 : 0)));
   return Math.max(0.15, Math.min(0.9, 0.5 + game.energy * 0.003 + getSkillBonus().fleeBonus + typeMod));
 }
 function startCombat(enemyType) {
@@ -5103,6 +5602,7 @@ function startCombat(enemyType) {
   // 战斗BGM + 丧尸嘶吼
   playCombatBGM();
   playSfx('zombie_growl', 0.25);
+  narrativeOnCombatStart(enemyType);
   renderCombatActions();
 }
 
@@ -5215,6 +5715,7 @@ function combatAction(action, weaponId) {
       } else {
         removeItem('ammo');
         consumedAmmo = true;
+        narrativeAddNoise(2);
         if (game.combatStats) game.combatStats.ammoUsed++;
         playSfx('gunshot', 0.7);
       }
@@ -5234,6 +5735,7 @@ function combatAction(action, weaponId) {
     combatLog('你发起攻击...');
   }
   
+  damage += narrativeCombatBonus();
   const bonus = getSkillBonus();
   const moodPen = getMoodPenalty();
   const isRanged = (useWeapon === 'pistol' && consumedAmmo);
@@ -5395,6 +5897,7 @@ function useCombatItem(id) {
 }
 
 function endCombat(victory, outcome = '') {
+  const defeatedType = game.combatEnemy ? game.combatEnemy.type : null;
   const stats = game.combatStats || { turns: 0, damageDealt: 0, damageTaken: 0, ammoUsed: 0, itemsUsed: 0 };
   const summary = '造成伤害' + stats.damageDealt + '，承受伤害' + stats.damageTaken +
     '，消耗子弹' + stats.ammoUsed + '发' + (stats.itemsUsed ? '、投掷物' + stats.itemsUsed + '个' : '') + '。';
@@ -5411,6 +5914,7 @@ function endCombat(victory, outcome = '') {
   }
   renderAll();
   saveGame();
+  narrativeOnCombatEnd(victory, defeatedType);
 }
 
 // ===================== 制作系统 =====================
@@ -6035,6 +6539,10 @@ function endDay() {
     log('你感到沮丧和疲惫，状态不佳（搜索发现率-15%，战斗命中-10%）。', 'danger');
   }
 
+  if (narrativeOnNewDay(sleptOutside)) {
+    checkAchievements(); renderAll(); saveGame(); return;
+  }
+
   if (sleptOutside) {
     log('你在外面度过了不安的一夜...', 'danger');
     if (chance(0.5 - game.barricadeLevel * 0.1)) {
@@ -6105,6 +6613,7 @@ function restartFromDeath() {
 }
 
 function victory() {
+  if (game.narrative) { narrativeAutoEnding(); return; }
   checkAchievements();
   if (game.achievements) game.achievements.push('victory');
   const unlocked = new Set(game.achievements || []);
@@ -6463,7 +6972,7 @@ window.onload = function() {
   }
   ['assets/map_bg_new.jpg','assets/title_new.jpg','assets/diary_icon.jpg',
    'assets/skills_icon.jpg','assets/achievements_icon.jpg','assets/craft_sticker.jpg',
-   'assets/radio_sticker.jpg','assets/zombie.jpg','assets/zombie_armored.jpg',
+   'assets/radio_sticker.jpg','assets/zombie.jpg','assets/zombie_fast.jpg','assets/zombie_brute.jpg','assets/zombie_armored.jpg',
    'assets/res_food.jpg','assets/res_water.jpg','assets/res_medicine.jpg',
    'assets/res_material.jpg','assets/res_ammo.jpg',
    'assets/char_cop.png','assets/char_doctor.png','assets/char_worker.png','assets/char_student.png'
@@ -6492,6 +7001,19 @@ window.onload = function() {
   // 初始化灰尘粒子
   initDustCanvas();
   refreshLoadButton();
+  // 主界面视频只是可选氛围层：失败时保留静态封面，离开标题后暂停解码
+  const titleVideo = document.getElementById('title-bg-video');
+  const titleScreen = document.getElementById('title-screen');
+  if (titleVideo && titleScreen) {
+    titleVideo.muted = true;
+    const syncTitleVideo = () => {
+      if (titleScreen.style.display === 'none') { titleVideo.pause(); return; }
+      titleVideo.play().catch(() => { titleVideo.style.display = 'none'; });
+    };
+    titleVideo.addEventListener('error', () => { titleVideo.style.display = 'none'; });
+    new MutationObserver(syncTitleVideo).observe(titleScreen, { attributes: true, attributeFilter: ['style'] });
+    syncTitleVideo();
+  }
   // 尝试启动主菜单BGM（可能被浏览器自动播放策略阻止）
   playMenuBGM();
   // 首次用户交互时解锁音频并重试
