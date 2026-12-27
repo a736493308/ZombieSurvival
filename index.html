@@ -26,6 +26,32 @@ button {
 }
 #game { width: 100vw; height: 100vh; position: relative; }
 
+/* 行动回执：把耗时与资源变化集中展示，避免玩家在多行日志中找数值 */
+#action-receipt {
+  position: absolute; left: 50%; top: 86px; transform: translate(-50%, -8px);
+  z-index: 46; min-width: 300px; max-width: min(620px, 80vw); pointer-events: none;
+  padding: 10px 18px; border: 1px solid rgba(190,155,90,.42); border-radius: 6px;
+  background: linear-gradient(135deg, rgba(20,23,24,.96), rgba(36,29,22,.94));
+  box-shadow: 0 8px 30px rgba(0,0,0,.45); opacity: 0;
+  transition: opacity .2s, transform .2s; text-align: center;
+}
+#action-receipt.show { opacity: 1; transform: translate(-50%, 0); }
+#action-receipt .ar-title { color: #d6bd89; font-size: 14px; margin-bottom: 4px; }
+#action-receipt .ar-values { color: #aaa89e; font-size: 12px; line-height: 1.6; }
+#action-receipt .ar-values b { color: #e0d4ba; font-weight: 500; }
+#action-receipt .ar-extra { color: #8fa68e; font-size: 12px; margin-top: 3px; }
+.route-plan { color: #c8b78f; line-height: 1.8; margin-bottom: 4px; }
+.route-plan .arrival-night { color: #e39a68; font-weight: 600; }
+.save-tools { position: relative; z-index: 2; display: flex; gap: 8px; margin-top: 8px; }
+.save-tool-btn { padding: 6px 13px; font-size: 11px; color: #9d8e70; background: rgba(15,15,18,.65); border: 1px solid rgba(160,130,80,.25); border-radius: 3px; }
+.save-tool-btn:hover { color: #dbc89e; border-color: rgba(200,160,90,.55); }
+#save-import-input { display: none; }
+.combat-enemy-trait { color: #b8a77f; font-size: 12px; line-height: 1.5; margin: 4px 0 7px; max-width: 360px; }
+.combat-enemy-trait.fast { color: #d69a73; }
+.combat-enemy-trait.brute { color: #d08070; }
+.combat-enemy-trait.armored { color: #83a8b8; }
+@media (max-width: 700px) { #action-receipt { top: 64px; min-width: 260px; padding: 8px 12px; } }
+
 /* ===== 标题画面 ===== */
 #title-screen {
   position: absolute; inset: 0;
@@ -1689,6 +1715,11 @@ button {
   <div class="subtitle">LAST SURVIVORS</div>
   <button class="title-btn" onclick="startNewGame()">开始生存</button>
   <button class="title-btn" onclick="loadGame()" id="load-btn">继续游戏</button>
+  <div class="save-tools">
+    <button class="save-tool-btn" onclick="exportSave()">导出存档</button>
+    <button class="save-tool-btn" onclick="document.getElementById('save-import-input').click()">导入存档</button>
+    <input type="file" id="save-import-input" accept="application/json,.json" onchange="importSave(event)">
+  </div>
   <div id="loading-bar-wrap">
     <div id="loading-bar-track"><div id="loading-bar-fill"></div></div>
     <div id="loading-bar-text">资源加载中 0%</div>
@@ -1716,6 +1747,12 @@ button {
       <img src="assets/craft_sticker.jpg" alt="制作台">
       <div class="sticker-label">制作台</div>
     </div>
+  </div>
+
+  <div id="action-receipt" aria-live="polite">
+    <div class="ar-title" id="ar-title"></div>
+    <div class="ar-values" id="ar-values"></div>
+    <div class="ar-extra" id="ar-extra"></div>
   </div>
 
   <!-- 左上角：角色状态 -->
@@ -1794,6 +1831,7 @@ button {
       <img id="combat-enemy-img" src="assets/zombie.jpg" alt="enemy">
       <div class="combat-enemy-info">
         <div class="combat-enemy-name" id="combat-enemy-name">普通丧尸</div>
+        <div class="combat-enemy-trait" id="combat-enemy-trait"></div>
         <div class="enemy-hp-bar"><div class="enemy-hp-fill" id="enemy-hp-fill" style="width:100%"></div></div>
       </div>
     </div>
@@ -2296,8 +2334,8 @@ function routePassesDanger(x1, y1, x2, y2) {
 
 const ENEMIES = {
   normal: { name: '普通丧尸', hp: 30, damage: 8, hitRate: 0.5, exp: 1, img: 'assets/zombie.jpg' },
-  fast: { name: '狂奔丧尸', hp: 20, damage: 12, hitRate: 0.65, exp: 2, img: 'assets/zombie.jpg' },
-  brute: { name: '巨型丧尸', hp: 80, damage: 20, hitRate: 0.4, exp: 5, img: 'assets/zombie.jpg' },
+  fast: { name: '狂奔丧尸', hp: 20, damage: 12, hitRate: 0.65, exp: 2, img: 'assets/zombie_fast.jpg' },
+  brute: { name: '巨型丧尸', hp: 80, damage: 20, hitRate: 0.4, exp: 5, img: 'assets/zombie_brute.jpg' },
   armored: { name: '装甲丧尸', hp: 70, damage: 15, hitRate: 0.5, exp: 4, img: 'assets/zombie_armored.jpg', armor: 0.5, armorDesc: '穿着防暴装备，近战伤害减半' },
 };
 
@@ -2517,6 +2555,45 @@ function formatTime(mins) {
   const h = Math.floor(mins / 60) % 24;
   const m = mins % 60;
   return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+}
+function isNightClock(clock) {
+  const h = Math.floor(clock / 60) % 24;
+  return h >= 21 || h < 6;
+}
+function getTravelPlan(loc) {
+  const weatherFx = getWeatherEffects();
+  const minutes = (loc.travelTime || 30) + weatherFx.travelMod;
+  const arrival = game.clock + minutes;
+  return {
+    minutes,
+    arrival,
+    arrivalText: (arrival >= 1440 ? '次日 ' : '') + formatTime(arrival),
+    arrivalNight: isNightClock(arrival),
+    crossesNight: !isNight() && isNightClock(arrival),
+    apCost: travelApCost(loc),
+    stamina: Math.round((loc.travelStamina || 10) * (1 - getSkillBonus().travelReduction)),
+  };
+}
+function snapshotAction() {
+  return { day: game.day, clock: game.clock, ap: game.ap, energy: game.energy, hp: game.hp };
+}
+let _actionReceiptTimer = null;
+function showActionReceipt(title, before, extra = '') {
+  const box = document.getElementById('action-receipt');
+  if (!box || !before) return;
+  const signed = v => (v > 0 ? '+' : '') + Math.round(v);
+  const dayPrefix = before.day !== game.day ? '第' + before.day + '天→第' + game.day + '天 · ' : '';
+  document.getElementById('ar-title').textContent = title;
+  document.getElementById('ar-values').innerHTML =
+    dayPrefix + '<b>' + formatTime(before.clock) + ' → ' + formatTime(game.clock) + '</b>' +
+    '　行动力 <b>' + before.ap + '→' + game.ap + '（' + signed(game.ap-before.ap) + '）</b>' +
+    '　体力 <b>' + Math.round(before.energy) + '→' + Math.round(game.energy) + '（' + signed(game.energy-before.energy) + '）</b>';
+  const extraEl = document.getElementById('ar-extra');
+  extraEl.textContent = extra;
+  extraEl.style.display = extra ? 'block' : 'none';
+  box.classList.add('show');
+  clearTimeout(_actionReceiptTimer);
+  _actionReceiptTimer = setTimeout(() => box.classList.remove('show'), 4200);
 }
 function isNight() {
   const h = Math.floor(game.clock / 60) % 24;
@@ -3859,6 +3936,7 @@ function startNewGame() {
     kills: 0, searched: {}, barricadeLevel: 0, inCombat: false, combatEnemy: null,
     weather: 'clear', diary: [], radioFound: [0,1,2,3], dayEvents: [], dayKills: 0, skillPoints: 0, skills: {}, travelWeapons: [],
     achievements: [], dogCompanion: false, killedBrute: false, killedArmored: false, knowHerdRoute: false, combatStunned: 0,
+    saveVersion: SAVE_VERSION, recentRandomEvents: [], combatStats: null,
   };
   addItem('canned_food', 1);
   addItem('water_bottle', 1);
@@ -3889,16 +3967,74 @@ function actuallyStartGame() {
   setTimeout(() => showTutorialAsk(), 800);
 }
 
+const SAVE_KEY = 'zombie_save';
+const SAVE_BACKUP_KEY = 'zombie_save_backup';
+const SAVE_VERSION = 3;
+function parseSaveData(raw) {
+  try {
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return null;
+    if (!Number.isFinite(data.day) || data.day < 1 || !data.inventory || typeof data.inventory !== 'object') return null;
+    if (!data.location || !LOCATIONS[data.location]) data.location = 'safehouse';
+    if (!Array.isArray(data.recentRandomEvents)) data.recentRandomEvents = [];
+    if (!Array.isArray(data.travelWeapons)) data.travelWeapons = [];
+    data.saveVersion = SAVE_VERSION;
+    return data;
+  } catch (e) { return null; }
+}
+function exportSave() {
+  const data = parseSaveData(localStorage.getItem(SAVE_KEY)) || parseSaveData(localStorage.getItem(SAVE_BACKUP_KEY));
+  if (!data) { alert('暂无可导出的有效存档。'); return; }
+  data.savedAt = new Date().toISOString();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '末日余生-第' + data.day + '天-存档.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function importSave(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) { alert('存档文件过大，请选择本游戏导出的 JSON 存档。'); event.target.value = ''; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const imported = parseSaveData(reader.result);
+    if (!imported) { alert('无法识别该存档文件，请选择本游戏导出的 JSON 存档。'); event.target.value = ''; return; }
+    if (localStorage.getItem(SAVE_KEY) && !confirm('导入将覆盖当前主存档，旧主存档会保留在自动备份中。是否继续？')) { event.target.value = ''; return; }
+    try {
+      const old = localStorage.getItem(SAVE_KEY);
+      if (parseSaveData(old)) localStorage.setItem(SAVE_BACKUP_KEY, old);
+      imported.savedAt = new Date().toISOString();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(imported));
+      refreshLoadButton();
+      loadGame();
+    } catch (e) { alert('导入失败，浏览器可能禁止了本地存储。'); }
+    event.target.value = '';
+  };
+  reader.onerror = () => { alert('存档文件读取失败，请重试。'); event.target.value = ''; };
+  reader.readAsText(file, 'utf-8');
+}
 function loadGame() {
-  const data = localStorage.getItem('zombie_save');
-  if (!data) { refreshLoadButton(); return; }
-  game = JSON.parse(data);
+  let parsed = parseSaveData(localStorage.getItem(SAVE_KEY));
+  let usedBackup = false;
+  if (!parsed) {
+    parsed = parseSaveData(localStorage.getItem(SAVE_BACKUP_KEY));
+    usedBackup = !!parsed;
+  }
+  if (!parsed) { refreshLoadButton(); alert('没有找到可读取的有效存档。'); return; }
+  game = parsed;
+  // 战斗属于瞬时状态，读档时回到安全可交互状态，避免弹窗与状态不同步
+  game.inCombat = false;
+  game.combatEnemy = null;
+  game.combatStats = null;
   document.getElementById('title-screen').style.display = 'none';
   document.getElementById('game-screen').style.display = 'block';
   // 根据加载的位置切换BGM
   if (game.location === 'safehouse') playSafehouseBGM();
   else stopSafehouseBGM();
-  log('读取存档成功。', 'system');
+  log(usedBackup ? '主存档不可用，已自动恢复上一份备份存档。' : '读取存档成功。', usedBackup ? 'danger' : 'system');
   if (!game.weather) game.weather = 'clear';
   if (game.clock === undefined) game.clock = 360;
   if (!game.diary) game.diary = [];
@@ -3918,7 +4054,13 @@ function loadGame() {
   if (game.armor === undefined) game.armor = null;
   if (game.combatStunned === undefined) game.combatStunned = 0;
   game.maxDays = 30;
-  game.maxAp = 16; if (!game.ap || game.ap > game.maxAp) game.ap = game.maxAp;
+  game.maxAp = 16;
+  if (!Number.isFinite(game.ap) || game.ap > game.maxAp) game.ap = game.maxAp;
+  game.ap = Math.max(0, game.ap);
+  // 主存档损坏且备份恢复成功时，同步修复主存档，避免下次继续读取失败
+  if (usedBackup) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(game)); } catch (e) {}
+  }
   const w = WEATHERS.find(x => x.id === game.weather) || WEATHERS[0];
   const wel = document.getElementById('hud-weather');
   if (wel) wel.textContent = `${w.icon} ${w.name}`;
@@ -3926,13 +4068,24 @@ function loadGame() {
 }
 
 function saveGame() {
-  if (game && game._dead) return; // 死亡后不再写存档
-  localStorage.setItem('zombie_save', JSON.stringify(game));
+  if (game && game._dead) return false; // 死亡后不再写存档
+  if (!game || !game.inventory) return false;
+  try {
+    const previous = localStorage.getItem(SAVE_KEY);
+    if (parseSaveData(previous)) localStorage.setItem(SAVE_BACKUP_KEY, previous);
+    game.saveVersion = SAVE_VERSION;
+    game.savedAt = new Date().toISOString();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+    return true;
+  } catch (e) {
+    log('存档写入失败：浏览器存储空间不足或已被禁用。你仍可在主菜单尝试导出存档。', 'danger');
+    return false;
+  }
 }
 function refreshLoadButton() {
   const btn = document.getElementById('load-btn');
   if (!btn) return;
-  const has = !!localStorage.getItem('zombie_save');
+  const has = !!(parseSaveData(localStorage.getItem(SAVE_KEY)) || parseSaveData(localStorage.getItem(SAVE_BACKUP_KEY)));
   btn.disabled = !has;
   btn.style.opacity = has ? '1' : '0.4';
   btn.style.cursor = has ? 'pointer' : 'not-allowed';
@@ -3992,6 +4145,7 @@ function doAction(action) {
 
 function doRest() {
   // 休息属于恢复行为，不消耗行动力，AP耗尽也可使用，每次回复2点行动力（休息2小时并承担代谢）
+  const before = snapshotAction();
   game.energy = Math.min(100, game.energy + 40);
   game.ap = Math.min(game.maxAp, game.ap + 2); // 每次休息恢复2点行动力
   // 仅承担这2小时的自然代谢（单位消耗低于睡到天明）
@@ -4011,7 +4165,9 @@ function doRest() {
   }
   if (game.hp <= 0) { gameOver('你在休息中因极度饥饿和脱水而死去。'); return; }
   if (game.location === 'safehouse' && game.clock + 120 >= 1440) log('你本只想小憩两小时，却因极度疲惫一觉睡到了次日清晨。', 'system');
-  if (advanceTime(120)) return; // 休息2小时，跨天则结束
+  const restEndedDay = advanceTime(120);
+  showActionReceipt('休息恢复', before, '恢复40体力、10生命与2行动力（均不超过上限）');
+  if (restEndedDay) return; // 休息2小时，跨天则结束
   checkDayEnd();
   renderAll();
 }
@@ -4255,7 +4411,14 @@ function selectMapLocation(id, markerEl) {
   if (routeSec && loc.travelTime > 0) {
     routeSec.style.display = 'block';
     const throughDanger = routePassesDanger(safehouse.mapPos.x, safehouse.mapPos.y, loc.mapPos.x, loc.mapPos.y);
-    let routeHtml = '预计耗时：<b>' + loc.travelTime + '分钟</b>　体力消耗：<b>-' + loc.travelStamina + '</b><br>';
+    const plan = getTravelPlan(loc);
+    let routeHtml = '<div class="route-plan">当前 <b>' + formatTime(game.clock) + '</b> → 预计 <b>' + plan.arrivalText + '</b> 抵达' +
+      '　耗时 <b>' + plan.minutes + '分钟</b>　行动力 <b>-' + plan.apCost + '</b>　体力 <b>-' + plan.stamina + '</b></div>';
+    if (plan.crossesNight) {
+      routeHtml += '<div class="route-warn">抵达时已进入夜间（21:00后），搜索与返程遇袭概率将提高。</div>';
+    } else if (plan.arrivalNight) {
+      routeHtml += '<div class="route-warn">本次为夜间出行，请预留安全返程的体力与时间。</div>';
+    }
     if (throughDanger) {
       routeHtml += '<span class="route-warn">\u26A0 路线途经危险区域，途中可能遭遇丧尸！</span>';
       if (mapPreviewNight) routeHtml += '<br><span class="route-warn">夜间危险程度进一步提升。</span>';
@@ -4287,13 +4450,16 @@ function selectMapLocation(id, markerEl) {
   document.getElementById('detail-status').textContent = status;
   document.getElementById('detail-status').className = 'detail-status' + ((mapPreviewNight && loc.danger >= 2) ? ' night' : '');
 
-  document.getElementById('map-go-btn').disabled = (game.ap < 1);
+  document.getElementById('map-go-btn').disabled = (game.ap < _tAp);
 }
 
 function confirmTravel() {
-  if (!selectedMapLocation || game.ap < 1) return;
-  // 夜间（21点后）外出先弹危险确认
-  if (isNight()) { showNightTravelConfirm(selectedMapLocation); return; }
+  if (!selectedMapLocation) return;
+  const loc = LOCATIONS[selectedMapLocation];
+  if (game.ap < travelApCost(loc)) return;
+  const plan = getTravelPlan(loc);
+  // 当前已入夜，或本次路程将跨到21点后，都必须明确提示
+  if (isNight() || plan.crossesNight) { showNightTravelConfirm(selectedMapLocation); return; }
   openWeaponSelect(selectedMapLocation);
 }
 
@@ -4301,13 +4467,17 @@ let _nightTravelLoc = null;
 function showNightTravelConfirm(locId) {
   _nightTravelLoc = locId;
   const loc = LOCATIONS[locId];
+  const plan = getTravelPlan(loc);
   const dangerText = ['安全','低','中','高','极高'][loc.danger] || '未知';
   let warn = '';
   if (game.energy < 25) warn = '<br><span style="color:#e08070;">你当前体力偏低，夜间外出极易陷入险境。</span>';
+  const timing = plan.crossesNight
+    ? '现在 <b style="color:#e0a04a;">' + formatTime(game.clock) + '</b> 出发，预计 <b style="color:#e08070;">' + plan.arrivalText + '</b> 抵达，届时已进入夜间。'
+    : '现在是夜间 <b style="color:#e0a04a;">' + formatTime(game.clock) + '</b>，预计 <b style="color:#e0a04a;">' + plan.arrivalText + '</b> 抵达。';
   document.getElementById('night-travel-desc').innerHTML =
-    '现在是夜间 <b style="color:#e0a04a;">' + formatTime(game.clock) + '</b>，你打算前往 <b style="color:#e0a04a;">' + loc.name + '</b>（危险度：' + dangerText + '）。<br><br>' +
+    timing + '<br>目的地：<b style="color:#e0a04a;">' + loc.name + '</b>（危险度：' + dangerText + '）。<br><br>' +
     '夜色中丧尸活动猖獗，<b style="color:#e08070;">途中遭遇、搜索时被袭击的概率都会大幅提高</b>，越远、越危险的地点越凶险。' + warn +
-    '<br><br>确定要摸黑出发吗？';
+    '<br><br>确定要继续出发吗？';
   document.getElementById('night-travel-overlay').classList.add('active');
 }
 function confirmNightTravel() {
@@ -4434,15 +4604,18 @@ function rollTravelAmbush(fromId, toId) {
 }
 function travelTo(locId) {
   const loc = LOCATIONS[locId];
-  const apCost = travelApCost(loc);
+  const plan = getTravelPlan(loc);
+  const apCost = plan.apCost;
   if (game.ap < apCost) { log('行动力不足！前往' + loc.name + '需要 ' + apCost + ' 点行动力（距离越远消耗越多）。', 'danger'); playSfx('error', 0.4); return; }
+  const before = snapshotAction();
   game.ap -= apCost;
   game.location = locId;
-  const travelCost = Math.round((loc.travelStamina || 10) * (1 - getSkillBonus().travelReduction));
+  const travelCost = plan.stamina;
   game.energy = Math.max(0, game.energy - travelCost);
   const weatherFx = getWeatherEffects();
-  const actualTime = (loc.travelTime || 30) + weatherFx.travelMod;
+  const actualTime = plan.minutes;
   advanceTime(actualTime);
+  showActionReceipt('前往' + loc.name, before, (plan.arrivalNight ? '抵达时为夜间，注意搜索和返程风险' : '已抵达，当前时段相对安全'));
   // 若这趟路程跨过午夜弹出抉择，中断后续，避免抉择框与途中伏击叠加
   if (document.getElementById('midnight-overlay').classList.contains('active')) { renderAll(); return; }
   const throughDanger = routePassesDanger(LOCATIONS.safehouse.mapPos.x, LOCATIONS.safehouse.mapPos.y, loc.mapPos.x, loc.mapPos.y);
@@ -4470,10 +4643,12 @@ function doSearch(mode) {
     playSfx('error', 0.4); return;
   }
   // 体力、行动力都满足，才统一扣除
+  const before = snapshotAction();
   game.ap -= searchAp;
   game.energy = Math.max(0, game.energy - energyCost);
   game.searched[game.location] = (game.searched[game.location] || 0) + 1;
   const searched = game.searched[game.location];
+  const firstExplore = searched === 1;
   const night = isNight();
   const dangerMult = getDangerMultiplier();
 
@@ -4485,6 +4660,7 @@ function doSearch(mode) {
     log('你快速搜索了' + loc.name + '...（行动力-1，体力-5）', 'system');
   }
 
+  showActionReceipt(actName + loc.name, before, '物资、事件与遭遇结果已记入下方日志');
   // 若这次行动拖到午夜，弹出抉择后中断后续结算，避免与战斗叠加
   if (document.getElementById('midnight-overlay').classList.contains('active')) { renderAll(); return; }
   // 搜索参数
@@ -4600,8 +4776,18 @@ function doSearch(mode) {
       log('还找到了 ' + ITEMS[loot2].name + ' x' + count2, 'good');
     }
     game.dayEvents.push('搜索' + loc.name + '获得物资');
+  } else if (firstExplore && mode === 'thorough') {
+    // 首次认真探索新地点至少获得一件地点特色物资，避免首次专程出行完全空手
+    const signatureLoot = {
+      convenience_store: 'canned_food', apartment: 'cloth', hospital: 'bandage',
+      parking: 'scrap_metal', research_lab: 'wire', police_station: 'ammo'
+    };
+    const loot = signatureLoot[game.location] || loc.loot[0];
+    const count = loot === 'ammo' ? 2 : 1;
+    addItem(loot, count);
+    log('首次仔细探索' + loc.name + '，你找到了一件能代表这里特色的物资：' + ITEMS[loot].name + ' x' + count + '。', 'good');
   } else {
-    log('你翻找了半天，什么也没找到。', 'system');
+    log(firstExplore ? '这次没有发现物资。首次彻底探索新地点时，至少会发现一件特色物资。' : '你翻找了半天，什么也没找到。', 'system');
   }
 
     checkAchievements(); // 搜索后检测探索类成就
@@ -4672,7 +4858,15 @@ function doReturn() {
 }
 
 function triggerRandomEvent() {
-  const ev = RANDOM_EVENTS[rand(0, RANDOM_EVENTS.length-1)];
+  // 普通探索事件设置短期冷却，避免同一段文本连续重复破坏代入感
+  if (!Array.isArray(game.recentRandomEvents)) game.recentRandomEvents = [];
+  const recent = new Set(game.recentRandomEvents);
+  let candidates = RANDOM_EVENTS.map((ev, idx) => idx).filter(idx => !recent.has(idx));
+  if (!candidates.length) candidates = RANDOM_EVENTS.map((ev, idx) => idx);
+  const eventIdx = candidates[rand(0, candidates.length - 1)];
+  game.recentRandomEvents.unshift(eventIdx);
+  game.recentRandomEvents = game.recentRandomEvents.slice(0, 6);
+  const ev = RANDOM_EVENTS[eventIdx];
   log(ev.text, ev.type === 'good' ? 'good' : (ev.type === 'bad' ? 'danger' : 'system'));
   if (ev.effect) {
     if (ev.effect.item) {
@@ -4870,11 +5064,23 @@ function useItem(id) {
 }
 
 // ===================== 战斗系统 =====================
+const ENEMY_TRAITS = {
+  normal: '行动迟缓，攻击容易预判；没有额外逃跑惩罚。',
+  fast: '移动迅速，逃跑成功率降低12%；生命较低，适合快速击杀。',
+  brute: '动作沉重但伤害极高；逃跑成功率提高5%，不要与其长期消耗。',
+  armored: '防暴装备减免近战伤害；枪械和燃烧瓶可以无视护甲。',
+};
+function getFleeChance() {
+  if (!game.combatEnemy) return 0;
+  const typeMod = game.combatEnemy.type === 'fast' ? -0.12 : (game.combatEnemy.type === 'brute' ? 0.05 : 0);
+  return Math.max(0.15, Math.min(0.9, 0.5 + game.energy * 0.003 + getSkillBonus().fleeBonus + typeMod));
+}
 function startCombat(enemyType) {
   tutorialTip('combat', '遭遇丧尸！选择武器攻击，重击伤害更高但消耗体力且命中率降低。血量过低时可以逃跑。');
   const template = ENEMIES[enemyType];
   game.inCombat = true;
   game.combatStunned = 0;
+  game.combatStats = { turns: 0, damageDealt: 0, damageTaken: 0, ammoUsed: 0, itemsUsed: 0 };
   game.combatEnemy = {
     type: enemyType,
     name: template.name,
@@ -4887,6 +5093,9 @@ function startCombat(enemyType) {
   document.getElementById('combat-overlay').classList.add('active');
   document.getElementById('combat-enemy-img').src = template.img;
   document.getElementById('combat-enemy-name').textContent = template.name;
+  const traitEl = document.getElementById('combat-enemy-trait');
+  traitEl.textContent = ENEMY_TRAITS[enemyType] || '';
+  traitEl.className = 'combat-enemy-trait ' + enemyType;
   document.getElementById('combat-log').innerHTML = '';
   updateEnemyHp();
   updateCombatPlayerStats();
@@ -4954,7 +5163,7 @@ function renderCombatActions() {
   const flee = document.createElement('button');
   flee.className = 'combat-btn';
   flee.style.background = 'rgba(60,60,60,0.8)'; flee.style.borderColor = '#888';
-  flee.textContent = '逃跑';
+  flee.textContent = '逃跑（成功率' + Math.round(getFleeChance() * 100) + '%）';
   flee.onclick = () => combatAction('flee', null);
   container.appendChild(flee);
 }
@@ -4975,21 +5184,25 @@ function updateEnemyHp() {
 function combatAction(action, weaponId) {
   if (!game.inCombat) return;
   const enemy = game.combatEnemy;
+  if (game.combatStats) game.combatStats.turns++;
 
   if (action === 'flee') {
-    if (chance(0.5 + game.energy * 0.003 + getSkillBonus().fleeBonus)) {
-      combatLog('你成功逃脱了！');
-      endCombat(false);
+    const fleeChance = getFleeChance();
+    if (chance(fleeChance)) {
+      combatLog('你成功脱离战斗！');
+      endCombat(false, 'escape');
     } else {
-      combatLog('逃跑失败！丧尸抓住了你。');
+      game.energy = Math.max(0, game.energy - 5);
+      combatLog('逃跑失败（本次成功率' + Math.round(fleeChance * 100) + '%）！你额外消耗5点体力，丧尸趁机扑来。');
       enemyAttack();
+      renderCombatActions();
     }
     return;
   }
   
   // 玩家攻击
   const useWeapon = weaponId || game.weapon;
-  let damage, hitRate;
+  let damage, hitRate, consumedAmmo = false;
   if (useWeapon) {
     const w = ITEMS[useWeapon];
     damage = w.damage;
@@ -5001,6 +5214,8 @@ function combatAction(action, weaponId) {
         damage = 8; hitRate = 0.6;
       } else {
         removeItem('ammo');
+        consumedAmmo = true;
+        if (game.combatStats) game.combatStats.ammoUsed++;
         playSfx('gunshot', 0.7);
       }
     }
@@ -5021,7 +5236,7 @@ function combatAction(action, weaponId) {
   
   const bonus = getSkillBonus();
   const moodPen = getMoodPenalty();
-  const isRanged = (useWeapon === 'pistol' && hasItem('ammo'));
+  const isRanged = (useWeapon === 'pistol' && consumedAmmo);
   if (!isRanged) {
     damage = Math.round(damage * bonus.meleeDmg);
     hitRate = Math.min(0.95, hitRate + bonus.meleeHit);
@@ -5038,6 +5253,7 @@ function combatAction(action, weaponId) {
   if (chance(hitRate)) {
     const actualDmg = Math.max(1, damage + rand(-2, 3));
     enemy.hp -= actualDmg;
+    if (game.combatStats) game.combatStats.damageDealt += actualDmg;
     enemyHitFx(actualDmg);
     combatLog(`命中！造成${actualDmg}点伤害。`);
     playSfx('hit', 0.5);
@@ -5122,6 +5338,7 @@ function enemyAttack() {
       dmg = Math.max(1, Math.round(dmg * (1 - ITEMS[game.armor].defense)));
     }
     game.hp -= dmg;
+    if (game.combatStats) game.combatStats.damageTaken += dmg;
     playerHitFx(dmg);
     combatLog(`${enemy.name}抓伤了你，受到${dmg}点伤害！`);
     playSfx('hurt', 0.5);
@@ -5148,10 +5365,12 @@ function useCombatItem(id) {
   const item = ITEMS[id];
   if (!item || !hasItem(id)) return;
   removeItem(id);
+  if (game.combatStats) { game.combatStats.turns++; game.combatStats.itemsUsed++; }
 
   // 燃烧瓶：直接造成伤害，无视护甲，使敌人灼烧1回合
   const dmg = item.damage + rand(-5, 10);
   game.combatEnemy.hp -= dmg;
+  if (game.combatStats) game.combatStats.damageDealt += dmg;
   enemyHitFx(dmg);
   combatLog('你点燃燃烧瓶扔了出去！火焰吞噬了' + game.combatEnemy.name + '，造成' + dmg + '点伤害！');
   playSfx('hit', 0.7);
@@ -5175,14 +5394,20 @@ function useCombatItem(id) {
   renderStats();
 }
 
-function endCombat(victory) {
+function endCombat(victory, outcome = '') {
+  const stats = game.combatStats || { turns: 0, damageDealt: 0, damageTaken: 0, ammoUsed: 0, itemsUsed: 0 };
+  const summary = '造成伤害' + stats.damageDealt + '，承受伤害' + stats.damageTaken +
+    '，消耗子弹' + stats.ammoUsed + '发' + (stats.itemsUsed ? '、投掷物' + stats.itemsUsed + '个' : '') + '。';
   game.inCombat = false;
   game.combatEnemy = null;
+  game.combatStats = null;
   document.getElementById('combat-overlay').classList.remove('active');
   stopCombatBGM();
   if (victory) {
-    log('战斗胜利！', 'good');
+    log('战斗胜利！' + summary, 'good');
     playSfx('confirm', 0.4);
+  } else if (outcome === 'escape') {
+    log('成功脱离战斗。' + summary + ' 未取得击杀掉落。', 'system');
   }
   renderAll();
   saveGame();
@@ -5862,7 +6087,8 @@ function gameOver(reason) {
   document.getElementById('end-restart-btn').textContent = '重新开始';
   document.getElementById('end-restart-btn').onclick = restartFromDeath;
   game._dead = true;
-  localStorage.removeItem('zombie_save');
+  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(SAVE_BACKUP_KEY);
   refreshLoadButton();
 }
 
@@ -5907,7 +6133,8 @@ function victory() {
   `;
   document.getElementById('end-restart-btn').textContent = '返回主界面';
   document.getElementById('end-restart-btn').onclick = backToTitleFromEnd;
-  localStorage.removeItem('zombie_save');
+  localStorage.removeItem(SAVE_KEY);
+  localStorage.removeItem(SAVE_BACKUP_KEY);
   refreshLoadButton();
 }
 
@@ -5920,7 +6147,7 @@ function backToTitleFromEnd() {
 
 // 检查存档
 // ===== BGM 背景音乐系统 =====
-const bgmMenu = new Audio('assets/bgm_menu.wav');
+const bgmMenu = new Audio('assets/bgm_menu_seed.m4a');
 bgmMenu.loop = true;
 bgmMenu.volume = 0;
 bgmMenu.preload = 'auto';
